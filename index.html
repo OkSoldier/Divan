@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eğitsel Simülasyon / Alıştırma</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Trebuchet MS',system-ui,sans-serif;background:#26301c;color:#f4f7e8;min-height:100vh;overflow-x:hidden;touch-action:manipulation}
+main{position:relative;z-index:1;max-width:560px;margin:auto;padding:12px;text-align:center}
+h1{font-size:1.1rem;color:#c8e65a}
+p{margin:8px 0;line-height:1.4}
+button{display:block;width:100%;margin:7px 0;padding:12px;font:inherit;text-align:left;background:#f4f7e8;color:#1c2414;border:0;border-bottom:4px solid #9bb53c;border-radius:10px;cursor:pointer}
+button.ok{background:#7ee07e}button.no{background:#ff8a7a}
+.big{text-align:center;font-weight:bold;background:#c8e65a}
+.bubble{background:#fff;color:#1c2414;border-radius:14px;padding:10px;margin:8px 0;font-weight:bold;min-height:58px}
+.q{white-space:pre-line;text-align:left;font-size:1.05rem}
+.bar{display:flex;justify-content:space-between}
+svg{height:190px}
+.puf{position:fixed;bottom:-60px;font-size:2rem;opacity:.35;animation:up linear infinite;pointer-events:none}
+@keyframes up{to{transform:translateY(-120vh) rotate(180deg)}}
+.shake{animation:sh .15s 6}@keyframes sh{50%{transform:translateX(9px)}}
+#over{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;justify-content:center;align-items:center;padding:24px;background:#000;text-align:center;font-size:1.5rem}
+#over button{max-width:280px;font-size:1rem}
+#fab{position:fixed;inset:0;width:100%;height:100%}
+main{background:#141a0fcc;min-height:100vh}
+svg.adam{display:block;margin:auto;height:250px;filter:drop-shadow(0 8px 6px #000);animation:nefes 3s ease-in-out infinite}
+@keyframes nefes{50%{transform:translateY(-4px) scale(1.01)}}
+.goz{animation:kirp 4s infinite;transform-origin:100px 77px}@keyframes kirp{96%{transform:scaleY(.1)}}
+.bos{height:250px;font-size:5rem;line-height:250px}
+</style>
+</head>
+<body>
+<svg id="fab" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="tugla" width="50" height="30" patternUnits="userSpaceOnUse"><rect width="50" height="30" fill="#34392f"/><path d="M0 0H50M0 15H50M12 0V15M37 15V30" stroke="#22261f" stroke-width="2"/></pattern></defs>
+<rect width="400" height="700" fill="url(#tugla)"/>
+<path d="M0 60H400M30 60V560M370 60V560" stroke="#6d7780" stroke-width="16" fill="none"/>
+<path d="M0 55H400M25 60V560M365 60V560" stroke="#a9b4bd" stroke-width="3" fill="none"/>
+<rect x="125" y="80" width="150" height="40" rx="5" fill="#d8c33a"/><text x="200" y="107" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">DOF FURZ LAB</text>
+<g stroke="#aab" stroke-width="4" fill="#3f4a45"><rect x="5" y="300" width="90" height="220" rx="30"/><rect x="305" y="300" width="90" height="220" rx="30"/></g>
+<path d="M12 390h76v100q-38 40-76 0ZM312 420h76v70q-38 40-76 0Z" fill="#8fbf2a"/>
+<rect y="560" width="400" height="18" fill="#8a6a45"/><rect y="578" width="400" height="122" fill="#1d201b"/>
+<g stroke="#cde" stroke-width="2"><path d="M110 500h16v20l20 40H90l20-40Z" fill="#6fc3b0"/><path d="M270 505h14v55h-14ZM292 515h14v45h-14Z" fill="#b76fc3"/></g>
+</svg>
+<main id="app"></main>
+<div id="over"></div>
+<script>
+// Her soru: [soru, doğru, yanlış, yanlış, yanlış, yanlış]. Her seviyede son 3 soru "özel".
+const Q=[[
+["Hangisi simya (alşimi) dönemine ait çalışmalardan biri değildir?","Sistematik bilgi birikimi ve deneysel yöntemler kullanmak","Değersiz madenleri altına çevirmeye çalışmak","Ölümsüzlük iksirini bulmaya çalışmak","Bitkilerden boyar maddeler elde etmek","Hastalıklar için bitkisel karışımlar hazırlamak"],
+["Canlıların yapısındaki kimyasal maddeleri ve tepkimelerini inceleyen kimya alt disiplini hangisidir?","Biyokimya","Analitik kimya","Fizikokimya","Anorganik kimya","Polimer kimyası"],
+["\"NaCl\" bileşiğinin yaygın (geleneksel) adı nedir?","Yemek tuzu","Sud kostik","Yemek sodası","Kireç taşı","Kezzap"],
+["Hangisi hem tek tür atom içerir hem de sembolle gösterilir?","Sodyum","Su","Karbondioksit","Oksijen gazı","Tuz ruhu"],
+["Hangi güvenlik işareti \"Yanıcı Madde\" anlamına gelir?","Alev sembolü","Alev üzerinde daire","Kurukafa ve çapraz kemikler","Ünlem işareti","El ve metale damlayan sıvı"],
+["Proton, nötron ve elektronun yükleri hangisinde doğrudur?","Proton +, Nötron 0, Elektron −","Proton +, Nötron −, Elektron 0","Proton −, Nötron 0, Elektron +","Proton 0, Nötron +, Elektron −","Proton −, Nötron +, Elektron 0"],
+["Modern periyodik sistemde elementler neye göre artan sırada dizilmiştir?","Atom numarası (proton sayısı)","Kütle numarası","Nötron sayısı","Atom kütlesi","Değerlik elektron sayısı"],
+["Hangisi benim çalıştığım kurumlardan değildir?","OK","DOF","OF","OGM","BBÖ"],
+["Hangisi benim memleketim değildir?","Amerika","Van","Hindistan","Pakistan","Delhi"],
+["Hangisi benim dostumdur?","Tamam hoca","Eşek oğlum teach","Edepli hoca","Anti Furz","Heisen hoca"]
+],[
+["Hangi element sembolü – adı eşleştirmesi yanlıştır?","Pb – Kalay","K – Potasyum","Na – Sodyum","Fe – Demir","Hg – Cıva"],
+["Rutherford'un atom modeline göre hangisi yanlıştır?","Elektronlar belirli dairesel yörüngelerde bulunur.","Atomun büyük kısmı boşluktur.","Pozitif yükler çok küçük bir çekirdekte toplanmıştır.","Atom kütlesinin büyük kısmı çekirdektedir.","Bir elementin tüm atomlarında çekirdek yükü aynıdır."],
+["Nötr ³⁵₁₇Cl atomunun Cl⁻ iyonu için hangisi doğrudur?","Elektron sayısı 18'dir.","Proton sayısı 18'dir.","Nötron sayısı 17'dir.","Kütle numarası 36'dır.","Çekirdek yükü −1'dir."],
+["Katman dizilimi 2) 8) 6) olan nötr X atomu için:\nI. 3. periyot 6A grubundadır.\nII. Ametaldir, elektron almaya yatkındır.\nIII. Değerlik elektron sayısı 6'dır.\nHangileri doğrudur?","I, II ve III","Yalnız I","I ve II","I ve III","II ve III"],
+["Hangi yaygın ad – formül eşleştirmesi doğrudur?","Sud kostik – NaOH","Sönmemiş kireç – Ca(OH)₂","Zaç yağı – HNO₃","Amonyak – NH₄Cl","Sirke asidi – HCOOH"],
+["Nötr ⁴⁰₂₀Ca atomu için hangisi yanlıştır?","2 elektron verirse yükü −2 olur.","Nötron sayısı 20'dir.","Nükleon sayısı 40'tır.","Elektron sayısı 20'dir.","Çekirdek yükü +20'dir."],
+["2. periyot 8A grubundaki soy gaz için:\nI. Kararlı elektron dizilimine sahiptir.\nII. Oda koşullarında tek atomlu gazdır.\nIII. Değerlik elektron sayısı 8'dir.\nHangileri doğrudur?","I, II ve III","Yalnız I","I ve II","I ve III","II ve III"],
+["Hangisi BBÖ'nün laflarından değildir?","Şimdi","Tamam","Evet","Dimi","Gençler"],
+["Hangisi benden daha güçlüdür?","Kimse.","Musti","Geylani","Samed","Hayri"],
+["En sadık çırağım ve ilk çırağım kimdir?","Furzhoppen","Furzmacun","Küçük Hasan","Witty Alien","Son OF a dervish"]
+],[
+["İzobar ⁴⁰X ve ⁴⁰Y nötr atomlarında hangisi kesinlikle farklıdır?","Çekirdek yükleri","Oda koşullarındaki fiziksel hâlleri","Toplam nükleon sayıları","Katman sayıları","Değerlik elektron sayıları"],
+["Aynı periyotta soldan sağa gidildikçe hangisi yanlıştır?","Metalik özellik artar, ametalik özellik azalır.","Atom numarası artar.","Atom yarıçapı küçülür.","1. iyonlaşma enerjisi genellikle artar.","Elektronegatiflik genellikle artar."],
+["X²⁺ iyonunun dizilimi 2) 8) şeklindedir. Nötr X ve ₁₀Ne (Y) için hangisi doğrudur?","X'in atom çapı Y'ninkinden büyüktür.","X ve Y aynı periyottadır.","X, 2. periyot 2A grubundadır.","X²⁺ ile Y birbirinin izotopudur.","X oda koşullarında tek atomlu gazdır."],
+["X³⁻ ile Y²⁺ izoelektroniktir. Y'nin atom numarası 20 ise nötr X nerededir?","3. periyot 5A","3. periyot 3A","3. periyot 8A","4. periyot 2A","2. periyot 5A"],
+["A grubu X, Y, Z: X ile Y aynı periyotta, Y ile Z aynı grupta. Yarıçapı en büyük Z, elektronegatifliği en büyük X. Atom numarası sıralaması?","Z > X > Y","Z > Y > X","X > Y > Z","Y > Z > X","X > Z > Y"],
+["İyonlaşma enerjileri: 578, 1817, 2745, 11577 kJ/mol olan A grubu elementi X için:\nI. 3A grubundadır.\nII. Değerlik elektron sayısı 3'tür.\nIII. Toprak alkali metalidir.\nHangileri doğrudur?","I ve II","Yalnız I","I ve III","II ve III","I, II ve III"],
+["³⁷₁₇X⁻ iyonu için:\nI. Nötron sayısı 20'dir.\nII. ³⁵₁₇X ile izotoptur.\nIII. ⁴⁰₂₀Y²⁺ ile izoelektroniktir.\nHangileri doğrudur?","I, II ve III","Yalnız I","I ve II","I ve III","II ve III"],
+["Cümlenin devamını getir: \"Someone farts on your door and you think that OF me?...\"","No, I am the one who farts!","No bro","No skyler","No farter","You're goddamn furz"],
+["Hangisi benim askerim değildir?","Kargo","Big Yahu","Tramp","Erdivan","Free"],
+["BU EVRENDEKİ EN GÜÇLÜ KİŞİ KİM??????","BEN","BEN","BEN","BEN","BEN"]
+]];
+const SORARKEN=["İlk soru kolay. Hadi bakalım.","Ben bu arada pizzamı yiyorum, sen düşün.","Van'da büyüdüm ben. Kahvaltı bilmeyen kimya da bilemez.","Annem Hintli, babam Vanlı. Sabrım ikisinden de az.","Kolayların sonu. Sakın rezil etme beni.","Şimdi işler değişiyor.","Tac Mahal'de bile bu kadar beklemedim. Cevapla.","Bak, burayı iyi dinle arkadaşlar.","Geceleri Van Gölü'nde yüzerim. Neden diye sorma.","Furz deposunu kontrol ettim. Dolu.","Artık zor sorular. Terlemeye başla, kulleş.","Pizzam soğudu. Senin yüzünden.","Gölde bana canavar diyen balıkçı... neyse. Soruyu oku.","Sona yaklaşıyorsun. Hoşuma gitmiyor bu.","Son soru. Gözümün içine bak."];
+const DOGRU=["Aferin.","Hmm, doğru. Şanslısın.","Doğru. İnci kefali bile sevindi.","Peki, peki. Biliyormuşsun.","Doğru. Kolaylar bitti, kalleş.","Tamam, bir dilim pizza hak ettin. Vermiyorum.","Doğru mu? Doğru. Sinirlendim.","Bak bak bak! Buna bak!","Kim kopya verdi sana, kulleş?","Orta da bitti... Öfkem gölün dibinden geliyor!","Nasıl bildin bunu, kalleş?!","Yine mi doğru?! Çayım soğudu sinirden!","Pullarım kabardı... yani tüylerim!","Bir soru kaldı! Pizzam boğazımda kaldı!","İMKÂNSIZ!!!"];
+const YANLIS=["Yanlış. Daha ilk sorudan mı?","Olmadı, kalleş.","Yanlış! Pizzamdaki zeytin senden akıllı.","Hayır. Hiç çalışmamışsın, kulleş.","Yanlış. Furz deposu doluyor.","Bunu Delhi'de rikşacı uyurken bilir.","Kalleşin kulleşi! Yanlış!","Bak bak bak! Şuna bak!","Yanlış! Van kahvaltım mideme oturdu.","Seni göle atarım, kulleş!","Yanlış! Gaz basıncı yükseliyor!","Sana pizza yok. Ömür boyu.","GRRAAAH! ...Yani, yanlış.","Buraya kadar geldin, bunu mu bilemedin, kalleş?!","SON SORUDA MI?! FURZZZ!"];
+// Divan lafı harf harf söyler
+let zaman;
+function soyle(el,yazi){clearInterval(zaman);let i=0;el.textContent='';zaman=setInterval(()=>{el.textContent=yazi.slice(0,++i);if(i>=yazi.length)clearInterval(zaman)},30)}
+const $=id=>document.getElementById(id),karis=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const gorulen=new Map();
+let tur,no,can;
+
+const divan=`<svg class="adam" viewBox="0 0 200 270" role="img" aria-label="Kızgın Divan Hoca">
+<defs><radialGradient id="ten" cx=".45" cy=".4" r=".7"><stop stop-color="#dca77c"/><stop offset="1" stop-color="#a86c48"/></radialGradient>
+<linearGradient id="onluk"><stop stop-color="#c9d0d6"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#b9c1c9"/></linearGradient></defs>
+<path d="M62 48C30 50 38 95 48 125Q62 118 68 100H132Q138 118 152 125C162 95 170 50 138 48Z" fill="#eef1f4"/>
+<path d="M50 70q-6 25 3 45M60 85q-5 15 0 28M150 70q6 25-3 45M140 85q5 15 0 28" stroke="#b8c0c8" fill="none" stroke-width="2"/>
+<path d="M87 108h26v32H87z" fill="#a86c48"/>
+<path d="M82 132Q55 138 50 160L38 252h22l18-70-8 88h60l-8-88 18 70h22l-12-92q-5-22-32-28l-18 20Z" fill="url(#onluk)" stroke="#8d97a0"/>
+<path d="M84 132l16 20 16-20-6-4H90Z" fill="#5b7fa6"/><path d="M97 146h6l4 34-7 10-7-10Z" fill="#7a1f24"/>
+<path d="M82 132l-8 30 14-3 12 31M118 132l8 30-14-3-12 31M100 190v80" stroke="#8d97a0" fill="none" stroke-width="2"/>
+<path d="M118 185h18v4h-18z" fill="#8d97a0"/><path d="M124 172v14" stroke="#c33" stroke-width="3"/>
+<g fill="url(#ten)"><ellipse cx="65" cy="78" rx="7" ry="12"/><ellipse cx="135" cy="78" rx="7" ry="12"/>
+<path d="M68 55C68 8 132 8 132 55L129 90Q122 118 100 122Q78 118 71 90Z"/>
+<path d="M38 250q-4 16 8 18l4-10 6 4 3-12ZM162 250q4 16-8 18l-4-10-6 4-3-12Z"/></g>
+<ellipse cx="87" cy="33" rx="13" ry="7" fill="#fff" opacity=".45"/>
+<path d="M95 20q0-12 10-9M102 20q6-12 14-5M68 50q-10 8-6 25M132 50q10 8 6 25" stroke="#fff" fill="none" stroke-width="3"/>
+<path d="M82 46q18-5 36 0M84 53q16-4 32 0" stroke="#96603f" fill="none"/>
+<path d="M74 63l22 9M126 63l-22 9" stroke="#f4f4f4" stroke-width="6" stroke-linecap="round"/>
+<g class="goz"><path d="M77 76q8-6 17 2-9 6-17-2ZM123 76q-8-6-17 2 9 6 17-2Z" fill="#fff"/><circle cx="87" cy="77" r="2.8"/><circle cx="113" cy="77" r="2.8"/></g>
+<path d="M79 85q7 3 13 0M121 85q-7 3-13 0M100 72l-5 20q5 5 11 0M88 94l-5 10M112 94l5 10" stroke="#855033" fill="none" stroke-width="1.5"/>
+<path class="agiz" d="M87 106q13-9 26 0-13 6-26 0Z" fill="#4a1010"/><path d="M91 104h18" stroke="#fff" stroke-width="2"/>
+</svg>`;
+
+function ekran(h){$('app').innerHTML='<h1>Eğitsel Simülasyon / Alıştırma</h1>'+h}
+function buton(yazi,fn){const b=document.createElement('button');b.className='big';b.textContent=yazi;b.onclick=fn;return b}
+
+const SAHNE=[
+["","...Başın dönüyor. Burnuna korkunç bir koku geliyor."],
+["","Gözlerini açıyorsun: borular, kazanlar, deney tüpleri. Burası DOF Osuruk Fabrikası."],
+["","Kıpırdayamıyorsun. Bir sandalyeye bağlanmışsın!"],
+["","Tak... tak... tak... Biri yaklaşıyor."],
+["???","Bak..."],
+["Divan","Uyandın mı sonunda?"],
+["Divan","Ben Divan. Kimya hocanım."],
+["Divan","On beş sorum var. Bilirsen furzumdan kaçarsın."]];
+function giris(i=0){
+$('over').style.display='none';
+const [kim,soz]=SAHNE[i];
+ekran((i>3?divan:'<div class="bos">'+(i<3?'💫':'👣')+'</div>')+`<div class="bubble">${kim?'<small>'+kim+'</small><br>':''}<span id="soz"></span></div>`);
+soyle($('soz'),soz);
+$('app').append(buton(i<SAHNE.length-1?'Devam':'Alıştırmaya başla',i<SAHNE.length-1?()=>giris(i+1):basla));
+}
+
+function basla(){
+$('over').style.display='none';
+tur=Q.flatMap(s=>{
+const normal=karis(s.slice(0,7)).sort((a,b)=>(gorulen.get(a)||0)-(gorulen.get(b)||0)).slice(0,3);
+normal.forEach(q=>gorulen.set(q,(gorulen.get(q)||0)+1));
+return karis([...normal,...karis(s.slice(7)).slice(0,2)]);
+});
+no=0;can=3;sor();
+}
+
+function sor(){
+const [soru,dogru,...y]=tur[no];
+ekran(`<div class="bar"><span>Soru ${no+1}/15</span><span>${'❤️'.repeat(can)+'💔'.repeat(3-can)}</span></div>
+${divan}<div class="bubble" id="laf"></div><p class="q">${soru}</p><div id="sik"></div>`);
+document.querySelector('svg.adam').style.filter=`drop-shadow(0 0 ${no*2}px red)`;
+karis([dogru,...y]).forEach((s,i)=>{
+const b=document.createElement('button');
+b.textContent='ABCDE'[i]+') '+s;b.dataset.d=s===dogru?1:'';
+b.onclick=()=>cevap(b);$('sik').append(b);
+});
+soyle($('laf'),SORARKEN[no]);scrollTo(0,0);
+}
+
+function cevap(b){
+const tumu=[...$('sik').children];
+tumu.forEach(x=>{x.disabled=true;if(x.dataset.d)x.classList.add('ok')});
+const ok=!!b.dataset.d;
+if(!ok){b.classList.add('no');can--;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),900)}
+soyle($('laf'),(ok?DOGRU:YANLIS)[no]);
+const devam=buton('Devam',()=>{
+if(!can)return olum();
+if(++no>14)return final();
+sor();
+});
+$('sik').append(devam);$('laf').scrollIntoView();
+}
+
+function ustEkran(h){const o=$('over');o.innerHTML=h;o.style.display='flex';return o}
+
+function olum(){
+ustEkran('<p>Divan osuruk silahını çekti...</p><p style="font-size:4rem">🔫</p><p>“Bak, burayı SON KEZ dinle!”</p>');
+setTimeout(()=>{
+ustEkran('<p style="font-size:5rem">💨💨💨</p><p>PRRRRT! Öldün.</p>').append(buton('Yeni tur',basla));
+},2500);
+}
+
+function final(){
+ustEkran('<p>“Tamam tamam tamam...”</p>');
+setTimeout(()=>ustEkran('<p>“AMA DAHA BİTMEDİ!”</p>'),2000);
+setTimeout(()=>ustEkran('<p style="font-size:6rem" class="shake">👊💥</p>'),4000);
+setTimeout(()=>ustEkran(''),5500);
+setTimeout(()=>ustEkran('<p><b>Divan will return in Secret Wars</b></p>').append(buton('Baştan oyna',()=>giris())),7500);
+}
+
+['💨','🍕','💨','🕌','💨','🌊','🍕','💨'].forEach((e,i)=>{
+const s=document.createElement('span');s.className='puf';s.textContent=e;
+s.style.cssText=`left:${i*13}%;animation-duration:${7+i%4*2}s;animation-delay:-${i*2}s`;
+document.body.append(s);
+});
+giris();
+</script>
+</body>
+</html>
